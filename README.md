@@ -29,6 +29,8 @@ npm test
 npm run build
 ```
 
+To check the outfit eligibility proofs with [Elan](https://github.com/leanprover/elan), run `cd verification && lake build --wfail`. The Lean model proves input-closet membership, active status, required and excluded IDs, and empty results for conflicting requests. `npm test` checks the same contract against the TypeScript generator on concrete cases. The model takes candidate outfits as input. Scoring, ranking, and candidate generation are outside the proof.
+
 ## Environment
 
 Copy `.env.example` to `.env.local` when connecting production services.
