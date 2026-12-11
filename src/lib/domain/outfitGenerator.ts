@@ -13,7 +13,7 @@ export function getOutfitSuggestions(items: WardrobeItem[], query: OutfitQuery):
   const bottoms = eligible.filter((item) => item.category === "bottom");
   const layers = eligible.filter((item) => item.category === "layer" || item.category === "outerwear");
   const shoes = eligible.filter((item) => item.category === "shoes");
-  const results: OutfitRecommendation[] = [];
+  const results: Omit<OutfitRecommendation, "substitutions">[] = [];
 
   for (const top of tops) {
     for (const bottom of bottoms) {
@@ -31,8 +31,7 @@ export function getOutfitSuggestions(items: WardrobeItem[], query: OutfitQuery):
             items: outfitItems,
             score: evaluation.score,
             scoreBreakdown: evaluation.breakdown,
-            rationale: evaluation.rationale,
-            substitutions: buildSubstitutions(outfitItems, eligible)
+            rationale: evaluation.rationale
           });
         }
       }
@@ -41,7 +40,8 @@ export function getOutfitSuggestions(items: WardrobeItem[], query: OutfitQuery):
 
   return dedupeBy(results, (result) => result.key)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 24);
+    .slice(0, 24)
+    .map((result) => ({ ...result, substitutions: buildSubstitutions(result.items, eligible, query, included) }));
 }
 
 export function outfitKey(items: WardrobeItem[]) {
@@ -57,15 +57,22 @@ function dedupeBy<T>(list: T[], keyFn: (value: T) => string) {
   return [...map.values()];
 }
 
-function buildSubstitutions(outfitItems: WardrobeItem[], eligible: WardrobeItem[]) {
+function buildSubstitutions(
+  outfitItems: WardrobeItem[],
+  eligible: WardrobeItem[],
+  query: OutfitQuery,
+  included: ReadonlySet<string>
+) {
   return outfitItems.flatMap((item) => {
+    if (included.has(item.id)) return [];
     const replacement = eligible.find(
       (other) =>
         other.id !== item.id &&
         other.category === item.category &&
         other.formality >= item.formality - 1 &&
         other.formality <= item.formality + 1 &&
-        other.occasions.some((occasion) => item.occasions.includes(occasion))
+        other.occasions.some((occasion) => item.occasions.includes(occasion)) &&
+        scoreOutfit(outfitItems.map((piece) => piece === item ? other : piece), query).valid
     );
     return replacement ? [{ replaceItemId: item.id, withItemId: replacement.id }] : [];
   });
