@@ -1,0 +1,5 @@
+name = "wardrobe-verification"
+defaultTargets = ["OutfitEligibility"]
+
+[[lean_lib]]
+name = "OutfitEligibility"
