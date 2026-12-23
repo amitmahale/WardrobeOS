@@ -53,6 +53,7 @@ Apply the initial schema from:
 ```text
 supabase/migrations/0001_initial_schema.sql
 supabase/migrations/0002_gpt_actions_oauth.sql
+supabase/migrations/0003_trust_layer.sql
 ```
 
 Use the Supabase SQL editor for this initial setup. See `supabase/README.md`.

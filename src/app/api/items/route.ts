@@ -3,6 +3,7 @@ import { createPlaceholderImage } from "@/lib/domain/placeholderImage";
 import { itemSchema } from "@/lib/validation/schemas";
 import { jsonError } from "@/lib/api";
 import { createId } from "@/lib/utils";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseSsrClient } from "@/lib/supabase/ssr";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { createWardrobeItem, ensureDefaultCloset } from "@/lib/supabase/wardrobe-repository";
@@ -12,12 +13,13 @@ export async function POST(request: Request) {
     const body = await request.json();
     const payload = itemSchema.parse(body);
     const imagePath = typeof body.imagePath === "string" ? body.imagePath : null;
-    const supabase = await createSupabaseSsrClient();
-    const { data } = await supabase.auth.getUser();
+    const user = isSupabaseConfigured()
+      ? (await (await createSupabaseSsrClient()).auth.getUser()).data.user
+      : null;
 
-    if (data.user) {
+    if (user) {
       const service = createSupabaseServiceRoleClient();
-      const closet = await ensureDefaultCloset(service as any, data.user.id, data.user.email);
+      const closet = await ensureDefaultCloset(service as any, user.id, user.email);
       const item = await createWardrobeItem(
         service as any,
         closet.id,

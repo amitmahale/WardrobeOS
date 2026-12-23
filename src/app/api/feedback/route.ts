@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { feedbackSchema } from "@/lib/validation/schemas";
 import { jsonError } from "@/lib/api";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseSsrClient } from "@/lib/supabase/ssr";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { ensureDefaultCloset } from "@/lib/supabase/wardrobe-repository";
@@ -8,12 +9,13 @@ import { ensureDefaultCloset } from "@/lib/supabase/wardrobe-repository";
 export async function POST(request: Request) {
   try {
     const payload = feedbackSchema.parse(await request.json());
-    const supabase = await createSupabaseSsrClient();
-    const { data } = await supabase.auth.getUser();
+    const user = isSupabaseConfigured()
+      ? (await (await createSupabaseSsrClient()).auth.getUser()).data.user
+      : null;
 
-    if (data.user) {
+    if (user) {
       const db = createSupabaseServiceRoleClient() as any;
-      const closet = await ensureDefaultCloset(db, data.user.id, data.user.email);
+      const closet = await ensureDefaultCloset(db, user.id, user.email);
       const { error } = await db.from("recommendation_feedback").insert({
         closet_id: closet.id,
         target_type: payload.targetType,

@@ -21,7 +21,8 @@ const expectedTables = [
 ];
 
 const args = process.argv.slice(2);
-const envFile = args[args.indexOf("--env-file") + 1] || ".env.local";
+const envFileFlagIndex = args.indexOf("--env-file");
+const envFile = (envFileFlagIndex !== -1 && args[envFileFlagIndex + 1]) || ".env.local";
 const failures = [];
 const warnings = [];
 

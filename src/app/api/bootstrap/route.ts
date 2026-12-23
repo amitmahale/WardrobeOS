@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseSsrClient } from "@/lib/supabase/ssr";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server";
 import { ensureDefaultCloset, listWardrobeItems } from "@/lib/supabase/wardrobe-repository";
@@ -6,6 +7,10 @@ import { jsonError } from "@/lib/api";
 
 export async function GET() {
   try {
+    if (!isSupabaseConfigured()) {
+      return NextResponse.json({ user: null, closet: null, items: [] });
+    }
+
     const supabase = await createSupabaseSsrClient();
     const { data } = await supabase.auth.getUser();
     if (!data.user) {

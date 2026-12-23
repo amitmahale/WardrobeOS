@@ -24,6 +24,7 @@ export default function ItemDetailPage() {
   const archiveItem = useWardrobeStore((state) => state.archiveItem);
   const serverBacked = useWardrobeStore((state) => state.serverBacked);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPatchRef = useRef<Partial<WardrobeItem>>({});
   const item = items.find((entry) => entry.id === params.id);
 
   if (!item) {
@@ -44,12 +45,15 @@ export default function ItemDetailPage() {
   function patch(patchValue: Partial<WardrobeItem>) {
     updateItem(currentItem.id, patchValue);
     if (serverBacked) {
+      pendingPatchRef.current = { ...pendingPatchRef.current, ...patchValue };
       if (syncTimer.current) clearTimeout(syncTimer.current);
       syncTimer.current = setTimeout(() => {
+        const merged = pendingPatchRef.current;
+        pendingPatchRef.current = {};
         fetch(`/api/items/${currentItem.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(patchValue)
+          body: JSON.stringify(merged)
         }).catch(() => {});
       }, 450);
     }

@@ -5,6 +5,7 @@ Apply these migrations once in the Supabase SQL editor, in order:
 ```text
 supabase/migrations/0001_initial_schema.sql
 supabase/migrations/0002_gpt_actions_oauth.sql
+supabase/migrations/0003_trust_layer.sql
 ```
 
 Steps:
