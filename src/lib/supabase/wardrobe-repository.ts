@@ -71,20 +71,26 @@ export async function createWardrobeItem(
   const { data, error } = await supabase.from("items").insert(insert).select("*").single();
   if (error) throw error;
 
+  let insertedImage: ItemImageRow | null = null;
   if (imagePath) {
-    const image = await supabase.from("item_images").insert({
-      item_id: data.id,
-      original_path: imagePath,
-      display_path: imagePath,
-      thumb_path: imagePath,
-      processing_status: "ready",
-      mime_type: "image/jpeg",
-      ai_suggestion_status: "not_requested"
-    });
+    const image = await supabase
+      .from("item_images")
+      .insert({
+        item_id: data.id,
+        original_path: imagePath,
+        display_path: imagePath,
+        thumb_path: imagePath,
+        processing_status: "ready",
+        mime_type: "image/jpeg",
+        ai_suggestion_status: "not_requested"
+      })
+      .select("*")
+      .single();
     if (image.error) throw image.error;
+    insertedImage = image.data as ItemImageRow;
   }
 
-  return toWardrobeItem({ ...data, item_images: [] });
+  return toWardrobeItem({ ...data, item_images: insertedImage ? [insertedImage] : [] });
 }
 
 export async function updateWardrobeItem(
@@ -96,9 +102,9 @@ export async function updateWardrobeItem(
   const update = toItemUpdate(patch);
   let query = supabase.from("items").update(update).eq("id", itemId);
   if (closetId) query = query.eq("closet_id", closetId);
-  const { data, error } = await query.select("*").single();
+  const { data, error } = await query.select("*, item_images(*)").single();
   if (error) throw error;
-  return toWardrobeItem({ ...data, item_images: [] });
+  return toWardrobeItem(data as ItemRowWithImages);
 }
 
 type ItemRow = Database["public"]["Tables"]["items"]["Row"];
@@ -157,6 +163,7 @@ function fromDraft(closetId: string, draft: ItemDraft, imagePath?: string | null
 function toItemUpdate(patch: Partial<WardrobeItem>) {
   return {
     ...(patch.name !== undefined ? { name: patch.name } : {}),
+    ...(patch.category !== undefined ? { category: patch.category } : {}),
     ...(patch.subcategory !== undefined ? { subcategory: patch.subcategory } : {}),
     ...(patch.primaryColor !== undefined ? { primary_color: patch.primaryColor } : {}),
     ...(patch.secondaryColor !== undefined ? { secondary_color: patch.secondaryColor } : {}),
